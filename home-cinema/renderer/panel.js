@@ -109,18 +109,22 @@ function subsBody() {
 function audioBody() {
   const nat = nativeAudio();
 
-  const rows = audioStreams.length > 1
-    ? audioStreams.map(st => {
-        const active = ext ? ext.stream === st.n : st.n === nat;
-        const busy = audioBusy && audioBusy.n === st.n;
+  // One row per track. A file with a single track that the player can play
+  // by itself just shows "Original audio".
+  const listed =
+    audioStreams.length > 1 ||
+    (audioStreams.length === 1 && !audioStreams[0].playable);
 
-        const tag = busy
-          ? `Preparing… ${audioBusy.pct}%`
-          : esc(st.channels || '');
+  const rows = listed
+    ? audioStreams.map(st => {
+        const active = ext ? ext.stream === st.n : st.n === nat && st.playable;
+        const tag = esc([st.codecName, st.channels].filter(Boolean).join(' · '));
 
         return mrow('a:' + st.n, st.label, active, tag);
       }).join('')
     : mrow('a:orig', 'Original audio', !ext, '');
+
+  const st = ext && ext.live ? audioStreams[ext.stream] : null;
 
   return `
     <div class="mlist">
@@ -131,8 +135,10 @@ function audioBody() {
       ? `<div class="field"><label>Audio delay</label>${stepper('ad', audioDelay)}</div>`
       : ''}
     <div class="mfoot">
-      ${audioBusy
-        ? '<p class="mstat">Preparing this track (first time only). The video keeps playing meanwhile.</p>'
+      ${ext && ext.live
+        ? `<p class="mstat">${st && !st.playable
+            ? 'The player can’t play this audio format, so it is converted while you watch.'
+            : 'This track is converted while you watch.'}</p>`
         : ''}
       <button class="mbtn" data-a="a:add">Load audio file…</button>
     </div>`;
@@ -278,7 +284,7 @@ $('#tmenu').onclick = e => {
 
   else if (k === 'ad') {
     audioDelay = step(audioDelay, val);
-    syncA();
+    applyAudioDelay();
     renderMenu();
   }
 

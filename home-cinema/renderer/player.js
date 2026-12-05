@@ -58,10 +58,6 @@ function resetTracks() {
     nudge.remove();
   }, 60);
 
-  // Stop preparing an audio track for the previous video.
-  if (audioBusy) api.cancelAudio(audioBusy.id, audioBusy.n);
-
-  audioBusy = null;
   audioStreams = [];
 
   subList = [];
@@ -106,7 +102,7 @@ async function play(it, q = []) {
     }
   };
 
-  v.play().catch(() => { });
+  v.play().catch(() => {});
 
   showCtl();
 
@@ -197,11 +193,8 @@ v.ontimeupdate = () => {
   $('#time').textContent =
     `${fmtT(v.currentTime)} / ${fmtT(v.duration)}`;
 
-  // Keep external audio locked to the video.
-  if (ext && !A.paused &&
-    Math.abs(A.currentTime - (v.currentTime - audioDelay)) > 0.35) {
-    syncA();
-  }
+  // Keep extra audio in step with the video.
+  checkDrift();
 
   if (Date.now() - lastSave > 5000) {
     save();
@@ -209,22 +202,11 @@ v.ontimeupdate = () => {
 };
 
 v.onplay = v.onpause = () => {
+  if (gating) return;       // the picture is only held for a moment (see audio.js)
+
   P.classList.toggle('paused', v.paused);
   showCtl();
 };
-
-// External audio follows the video.
-v.addEventListener('play', () => { if (ext) A.play().catch(() => { }); });
-v.addEventListener('pause', () => A.pause());
-v.addEventListener('waiting', () => A.pause());
-v.addEventListener('playing', () => {
-  if (ext) {
-    syncA();
-    A.play().catch(() => { });
-  }
-});
-v.addEventListener('seeked', () => { if (ext) syncA(); });
-v.addEventListener('ratechange', () => { A.playbackRate = v.playbackRate; });
 
 v.onended = () => {
   save();

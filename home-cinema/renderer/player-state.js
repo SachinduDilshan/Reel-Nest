@@ -20,10 +20,9 @@ let lastSave = 0;
 let subList = [];     // [{ label, el }] loaded subtitle tracks
 let ccIdx = -1;       // active subtitle index, -1 = off
 let subDelay = 0;     // seconds
-let ext = null;       // { name } while an external audio file is active
+let ext = null;       // extra audio while it plays: { name, stream, live, base } (see audio.js)
 let audioDelay = 0;   // seconds (positive = audio plays later)
 let audioStreams = [];   // audio tracks inside the video file (from ffmpeg)
-let audioBusy = null;    // { n, id, pct } while a track is being prepared
 let note = '';
 let noteT;
 let subsBusy = false;    // reading subtitles embedded in the video file

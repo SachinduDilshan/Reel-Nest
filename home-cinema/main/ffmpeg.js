@@ -31,6 +31,7 @@ function langName(code) {
 function runFfmpeg(args, timeout) {
   return new Promise(resolve => {
     const chunks = [];
+    const outChunks = [];
     let proc;
     let done = false;
     let missing = false;
@@ -39,7 +40,11 @@ function runFfmpeg(args, timeout) {
       if (done) return;
       done = true;
       clearTimeout(timer);
-      resolve({ err: Buffer.concat(chunks).toString(), missing });
+      resolve({
+        err: Buffer.concat(chunks).toString(),
+        out: Buffer.concat(outChunks).toString(),
+        missing
+      });
     };
 
     const timer = setTimeout(() => proc && proc.kill(), timeout);
@@ -47,13 +52,14 @@ function runFfmpeg(args, timeout) {
     try {
       proc = spawn(FFMPEG, args, {
         windowsHide: true,
-        stdio: ['ignore', 'ignore', 'pipe']
+        stdio: ['ignore', 'pipe', 'pipe']
       });
     } catch {
       missing = true;
       return finish();
     }
 
+    proc.stdout.on('data', d => outChunks.push(d));
     proc.stderr.on('data', d => chunks.push(d));
     proc.on('error', () => { missing = true; finish(); });
     proc.on('close', finish);

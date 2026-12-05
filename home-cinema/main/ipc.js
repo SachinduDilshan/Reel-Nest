@@ -10,13 +10,7 @@ const { SUB, loadCfg, saveCfg, isInsideFolder } = require('./config');
 const { scan } = require('./library');
 const { setupLibraryWatcher } = require('./watcher');
 const { embeddedSubs } = require('./subtitles');
-const {
-  listAudio,
-  extractAudio,
-  cancelAudio,
-  audioCacheRoot,
-  audioLabel
-} = require('./audio');
+const { listAudio, audioLabel } = require('./audio');
 const { granted } = require('./media-protocol');
 const { getMainWindow } = require('./window');
 
@@ -194,40 +188,6 @@ function registerIpc() {
     } catch {
       return { streams: [] };
     }
-  });
-
-  ipcMain.handle('audio:extract', async (event, filePath, n) => {
-    const file = await inLibrary(filePath);
-
-    if (!file || !Number.isInteger(n) || n < 0 || n > 63) {
-      return { error: 'bad-request' };
-    }
-
-    try {
-      const result = await extractAudio(file, n, audioCacheRoot(), pct => {
-        if (!event.sender.isDestroyed()) {
-          event.sender.send('audio:progress', { n, pct });
-        }
-      });
-
-      if (!result.file) return { error: result.error || 'failed' };
-
-      const resolved = path.resolve(result.file);
-
-      granted.add(resolved);
-
-      return { url: 'media://local/' + encodeURIComponent(resolved) };
-    } catch (error) {
-      console.error('Audio extraction failed:', error);
-
-      return { error: 'failed' };
-    }
-  });
-
-  ipcMain.handle('audio:cancel', async (_event, filePath, n) => {
-    const file = await inLibrary(filePath);
-
-    if (file) cancelAudio(file, n);
   });
 
 }
