@@ -1,14 +1,27 @@
 // ============================================================
 // main/audio.js
-// Audio tracks inside a video: lists them and prepares one as its own file so the player can switch language safely.
+// Audio tracks inside a video. Lists them, and converts one on the fly
+// (while you watch) for formats the player cannot decode by itself,
+// such as E-AC-3 (Dolby Digital Plus), AC-3 and DTS.
 // ============================================================
 
-const path = require('path');
-const fsp = require('fs/promises');
-const crypto = require('crypto');
 const { spawn } = require('child_process');
-const { app } = require('electron');
 const { FFMPEG, runFfmpeg, langName } = require('./ffmpeg');
+
+// Audio the player can decode by itself. Everything else is converted.
+const PLAYABLE = /^(aac|mp3|opus|vorbis|flac|pcm_)/;
+
+const CODEC_NAMES = {
+  eac3: 'E-AC-3',
+  ac3: 'AC-3',
+  dts: 'DTS',
+  truehd: 'TrueHD',
+  aac: 'AAC',
+  mp3: 'MP3',
+  opus: 'Opus',
+  vorbis: 'Vorbis',
+  flac: 'FLAC'
+};
 
 // Reads ffmpeg's "-i" report and lists the audio streams in order.
 function parseAudioStreams(report) {
@@ -22,11 +35,14 @@ function parseAudioStreams(report) {
       if (m[2] === 'Audio') {
         const info = m[3];
         const layout = /,\s*(mono|stereo|\d(?:\.\d)?(?:\([^)]*\))?)\s*,/.exec(info);
+        const codec = info.split(/[\s,(]/)[0];
 
         curStream = {
           n: out.length,                        // index for -map 0:a:n
           lang: m[1] || '',
-          codec: info.split(/[\s,(]/)[0],
+          codec,
+          codecName: CODEC_NAMES[codec] || codec.toUpperCase(),
+          playable: PLAYABLE.test(codec),
           channels: layout ? layout[1].replace(/\(.*\)/, '') : '',
           def: /\(default\)/.test(info),
           title: ''
@@ -53,147 +69,12 @@ function parseAudioStreams(report) {
 
 async function listAudio(file) {
   const info = await runFfmpeg(['-hide_banner', '-i', file], 30000);
-  const d = /Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/.exec(info.err);
 
   return {
     streams: parseAudioStreams(info.err),
-    duration: d ? +d[1] * 3600 + +d[2] * 60 + +d[3] : 0,
     missing: info.missing
   };
 }
-
-const audioJobs = new Map();     // output file -> { proc, promise }
-
-// Writes one audio track of a video to its own file (cached), so the player
-// can play it next to the video without touching the video's own audio.
-// AAC and MP3 are copied (fast); other formats are converted to AAC.
-async function extractAudio(file, n, cacheRoot, onProgress) {
-  const st = await fsp.stat(file);
-
-  const key = crypto
-    .createHash('sha1')
-    .update(`${file}|${st.size}|${st.mtimeMs}`)
-    .digest('hex');
-
-  const dir = path.join(cacheRoot, key);
-  const info = await listAudio(file);
-
-  if (info.missing) return { error: 'missing' };
-
-  const stream = info.streams[n];
-
-  if (!stream) return { error: 'no-such-track' };
-
-  const isMp3 = stream.codec === 'mp3';
-  const out = path.join(dir, `a${n}${isMp3 ? '.mp3' : '.m4a'}`);
-
-  // Already prepared earlier?
-  try {
-    await fsp.access(out);
-    fsp.utimes(dir, new Date(), new Date()).catch(() => {});
-
-    return { file: out };
-  } catch {}
-
-  if (audioJobs.has(out)) return audioJobs.get(out).promise;
-
-  await fsp.mkdir(dir, { recursive: true });
-
-  const tmp = out + '.partial';
-
-  const codec =
-    stream.codec === 'aac' || isMp3
-      ? ['-c:a', 'copy']
-      : ['-c:a', 'aac', '-b:a', '192k', '-ac', '2'];
-
-  const args = [
-    '-hide_banner', '-loglevel', 'error', '-nostdin', '-y',
-    '-progress', 'pipe:1', '-nostats',
-    '-i', file,
-    '-map', `0:a:${n}`, '-vn', '-sn', '-dn',
-    ...codec,
-    ...(isMp3 ? [] : ['-movflags', '+faststart']),
-    '-f', isMp3 ? 'mp3' : 'mp4',
-    tmp
-  ];
-
-  const job = { proc: null, promise: null, file, n, cancelled: false };
-
-  job.promise = new Promise(resolve => {
-    let proc;
-
-    try {
-      proc = spawn(FFMPEG, args, {
-        windowsHide: true,
-        stdio: ['ignore', 'pipe', 'pipe']
-      });
-    } catch {
-      resolve({ error: 'missing' });
-      return;
-    }
-
-    job.proc = proc;
-
-    let finished = false;
-    const timer = setTimeout(() => proc.kill(), 20 * 60 * 1000);
-
-    const finish = async (code, spawnFailed) => {
-      if (finished) return;
-
-      finished = true;
-      clearTimeout(timer);
-      audioJobs.delete(out);
-
-      if (spawnFailed) {
-        resolve({ error: 'missing' });
-        return;
-      }
-
-      if (code === 0) {
-        try {
-          await fsp.rename(tmp, out);
-          resolve({ file: out });
-          return;
-        } catch {}
-      }
-
-      await fsp.rm(tmp, { force: true }).catch(() => {});
-
-      resolve({ error: job.cancelled ? 'cancelled' : 'failed' });
-    };
-
-    proc.stdout.on('data', data => {
-      const m = /out_time_us=(\d+)/g;
-      let last = null;
-      let x;
-
-      while ((x = m.exec(data.toString())) !== null) last = x[1];
-
-      if (last && info.duration && onProgress) {
-        onProgress(Math.min(99, Math.round(Number(last) / 1e6 / info.duration * 100)));
-      }
-    });
-
-    proc.on('error', () => finish(null, true));
-    proc.on('close', code => finish(code, false));
-  });
-
-  audioJobs.set(out, job);
-
-  return job.promise;
-}
-
-function cancelAudio(file, n) {
-  for (const job of audioJobs.values()) {
-    if (job.file === file && job.n === n) {
-      job.cancelled = true;
-
-      if (job.proc) job.proc.kill();
-    }
-  }
-}
-
-const audioCacheRoot = () => path.join(app.getPath('userData'), 'audio-cache');
 
 function audioLabel(stream) {
   const name = langName(stream.lang) || `Track ${stream.n + 1}`;
@@ -203,20 +84,77 @@ function audioLabel(stream) {
     : name;
 }
 
-// Stops every audio preparation that is still running (used when the app closes).
-function cancelAllAudio() {
-  for (const job of audioJobs.values()) {
-    job.cancelled = true;
+// ----- Converting on the fly -----
 
-    if (job.proc) job.proc.kill();
+let encoderPromise = null;
+
+// Opus (or Vorbis) plays in every browser, so the converted sound is
+// always playable. Picks the best encoder this ffmpeg has.
+function pickEncoder() {
+  if (!encoderPromise) {
+    encoderPromise = runFfmpeg(['-hide_banner', '-encoders'], 15000).then(r => {
+      const has = name => new RegExp(`\\s${name}\\s`).test(r.out);
+
+      if (has('libopus')) return ['-c:a', 'libopus', '-b:a', '160k'];
+      if (has('libvorbis')) return ['-c:a', 'libvorbis', '-q:a', '5'];
+      if (has('opus')) return ['-c:a', 'opus', '-strict', '-2', '-b:a', '160k'];
+
+      return null;
+    });
   }
+
+  return encoderPromise;
+}
+
+const liveJobs = new Set();
+
+// Starts converting audio track n of a video, from second `start` onward,
+// and returns a stream of Ogg audio. The conversion stops when the stream
+// is closed or the signal is aborted (the player moved on).
+async function streamAudio(file, n, start, signal) {
+  const encoder = await pickEncoder();
+
+  if (!encoder) return null;
+
+  const args = [
+    '-hide_banner', '-loglevel', 'error', '-nostdin',
+    ...(start > 0 ? ['-ss', start.toFixed(3)] : []),
+    '-i', file,
+    '-map', `0:a:${n}`, '-vn', '-sn', '-dn',
+    '-ac', '2',
+    ...encoder,
+    '-f', 'ogg', 'pipe:1'
+  ];
+
+  const proc = spawn(FFMPEG, args, {
+    windowsHide: true,
+    stdio: ['ignore', 'pipe', 'ignore']
+  });
+
+  proc.on('error', () => {});               // for example: ffmpeg is missing
+  proc.on('close', () => liveJobs.delete(proc));
+
+  liveJobs.add(proc);
+
+  const stop = () => proc.kill();
+
+  proc.stdout.on('close', stop);
+
+  if (signal) signal.addEventListener('abort', stop, { once: true });
+
+  return proc.stdout;
+}
+
+// Stops every conversion that is still running (used when the app closes).
+function cancelAllAudio() {
+  for (const proc of liveJobs) proc.kill();
+
+  liveJobs.clear();
 }
 
 module.exports = {
   listAudio,
-  extractAudio,
-  cancelAudio,
-  cancelAllAudio,
-  audioCacheRoot,
-  audioLabel
+  audioLabel,
+  streamAudio,
+  cancelAllAudio
 };

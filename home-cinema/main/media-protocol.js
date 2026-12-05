@@ -9,6 +9,7 @@ const { createReadStream } = require('fs');
 const { Readable } = require('stream');
 const { protocol } = require('electron');
 const { VIDEO, AUDIO, loadCfg, isInsideFolder } = require('./config');
+const { streamAudio } = require('./audio');
 
 // Files the user picked manually through a dialog.
 const granted = new Set();
@@ -27,11 +28,55 @@ protocol.registerSchemesAsPrivileged([
   }
 ]);
 
+// media://audio/<video path>?n=<track>&ss=<start second>
+// The sound of one track of a video, converted while it is played.
+async function serveConvertedAudio(request, mediaUrl) {
+  const filePath = path.resolve(
+    decodeURIComponent(mediaUrl.pathname.slice(1))
+  );
+
+  const config = await loadCfg();
+
+  const allowed =
+    VIDEO[path.extname(filePath).toLowerCase()] &&
+    config.folders.some(folder => isInsideFolder(filePath, folder));
+
+  if (!allowed) {
+    return new Response('Forbidden', { status: 403 });
+  }
+
+  const n = Number.parseInt(mediaUrl.searchParams.get('n') || '0', 10);
+  const start = Number(mediaUrl.searchParams.get('ss') || '0');
+
+  if (!Number.isInteger(n) || n < 0 || n > 63 || !Number.isFinite(start)) {
+    return new Response('Bad request', { status: 400 });
+  }
+
+  const stream = await streamAudio(filePath, n, Math.max(0, start), request.signal);
+
+  if (!stream) {
+    return new Response('No audio encoder available', { status: 500 });
+  }
+
+  return new Response(Readable.toWeb(stream), {
+    status: 200,
+    headers: {
+      'Content-Type': 'audio/ogg',
+      'Access-Control-Allow-Origin': '*',
+      'Cache-Control': 'no-store'
+    }
+  });
+}
+
 function registerMediaProtocol() {
 
   protocol.handle('media', async request => {
     try {
       const mediaUrl = new URL(request.url);
+
+      if (mediaUrl.hostname === 'audio') {
+        return await serveConvertedAudio(request, mediaUrl);
+      }
 
       if (mediaUrl.hostname !== 'local') {
         return new Response('Forbidden', {

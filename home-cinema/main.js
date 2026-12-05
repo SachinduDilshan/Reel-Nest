@@ -15,6 +15,7 @@
 // ============================================================
 
 const path = require('path');
+const fsp = require('fs/promises');
 const { app, BrowserWindow } = require('electron');
 
 // Lets the player switch between audio tracks inside a video.
@@ -26,7 +27,7 @@ const { registerMediaProtocol } = require('./main/media-protocol');
 const { registerIpc } = require('./main/ipc');
 const { createWindow } = require('./main/window');
 const { setupLibraryWatcher, stopLibraryWatcher } = require('./main/watcher');
-const { audioCacheRoot, cancelAllAudio } = require('./main/audio');
+const { cancelAllAudio } = require('./main/audio');
 const { pruneCache } = require('./main/cache');
 
 app.whenReady().then(async () => {
@@ -42,7 +43,10 @@ app.whenReady().then(async () => {
   // Housekeeping a little after startup: clear stale cached files.
   setTimeout(() => {
     pruneCache(path.join(app.getPath('userData'), 'subs-cache'));
-    pruneCache(audioCacheRoot(), 14);     // audio files are larger
+
+    // Older versions saved converted audio as files here. It is no longer
+    // used (audio is converted while you watch), so free the space.
+    fsp.rm(path.join(app.getPath('userData'), 'audio-cache'), { recursive: true, force: true }).catch(() => {});
   }, 15000);
 
   app.on('activate', () => {
@@ -54,7 +58,7 @@ app.whenReady().then(async () => {
 
 // Clean up when all windows are closed.
 app.on('window-all-closed', async () => {
-  // Stop any audio preparation that is still running.
+  // Stop any audio conversion that is still running.
   cancelAllAudio();
 
   await stopLibraryWatcher();
