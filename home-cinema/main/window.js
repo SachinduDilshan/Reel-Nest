@@ -7,6 +7,7 @@ const path = require('path');
 const fs = require('fs');
 const { BrowserWindow, Menu, shell } = require('electron');
 const { EXTERNAL_HOSTS } = require('./config');
+const { windowBackground } = require('./theme');
 
 // The project folder (this file lives in <project>/main).
 const ROOT = path.join(__dirname, '..');
@@ -28,7 +29,7 @@ function createWindow() {
     minWidth: 900,
     minHeight: 600,
 
-    backgroundColor: '#0c0c10',
+    backgroundColor: windowBackground(),
     title: 'ReelNest',
 
     ...(fs.existsSync(iconPath) ? { icon: iconPath } : {}),

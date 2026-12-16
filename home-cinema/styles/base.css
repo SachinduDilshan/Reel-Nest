@@ -10,11 +10,12 @@
 
 html {
   background: var(--bg);
-  scrollbar-color: rgba(255, 255, 255, .2) transparent;
+  scrollbar-color: var(--scroll) transparent;
 }
 
 body {
   min-height: 100vh;
+  transition: background-color var(--t-med), color var(--t-med);
   color: var(--text);
   background: var(--bg);
   font: 400 15px/1.5 var(--font);
@@ -50,14 +51,14 @@ h2 {
 ::-webkit-scrollbar-track { background: transparent; }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, .16);
+  background: var(--scroll);
   border: 3px solid transparent;
   border-radius: 99px;
   background-clip: content-box;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, .28);
+  background: var(--scroll-hover);
   background-clip: content-box;
 }
 
@@ -94,6 +95,9 @@ h2 {
 .i-replay { --ic: var(--i-replay); }
 .i-forward { --ic: var(--i-forward); }
 .i-external { --ic: var(--i-external); }
+.i-sun { --ic: var(--i-sun); }
+.i-moon { --ic: var(--i-moon); }
+.i-monitor { --ic: var(--i-monitor); }
 
 /* ----- Buttons ----- */
 
@@ -175,7 +179,7 @@ select {
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  background: var(--i-chev-d-w) right 10px center / 16px no-repeat, var(--surface-2);
+  background: var(--chev) right 10px center / 16px no-repeat, var(--surface-2);
   border: 1px solid var(--line);
   border-radius: var(--r-2);
   transition: border-color var(--t-fast), background-color var(--t-fast);
@@ -200,7 +204,7 @@ input[type="range"] {
 
 input[type="range"]::-webkit-slider-runnable-track {
   height: 4px;
-  background: rgba(255, 255, 255, .24);
+  background: var(--track-strong);
   border-radius: 4px;
 }
 
@@ -209,10 +213,10 @@ input[type="range"]::-webkit-slider-thumb {
   width: 14px;
   height: 14px;
   margin-top: -5px;
-  background: #fff;
+  background: var(--thumb);
   border: 0;
   border-radius: 50%;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, .5);
+  box-shadow: var(--thumb-shadow);
   transition: transform var(--t-fast);
 }
 

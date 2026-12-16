@@ -18,6 +18,9 @@
   <link rel="stylesheet" href="styles/modals.css">
   <link rel="stylesheet" href="styles/player.css">
   <link rel="stylesheet" href="styles/panel.css">
+
+  <!-- Applies Light / Dark before anything is drawn (no flash) -->
+  <script src="renderer/theme.js"></script>
 </head>
 
 <body>
@@ -68,6 +71,16 @@
       <a class="external spotify" href="https://open.spotify.com" target="_blank">
         <span class="dot"></span><span>Spotify</span><span class="ic i-external"></span>
       </a>
+    </div>
+
+    <div class="group">
+      <div class="label">Appearance</div>
+
+      <div class="theme" id="theme" role="group" aria-label="Theme">
+        <button data-t="light" title="Light"><span class="ic i-sun"></span><span>Light</span></button>
+        <button data-t="dark" title="Dark"><span class="ic i-moon"></span><span>Dark</span></button>
+        <button data-t="system" title="Match Windows"><span class="ic i-monitor"></span><span>Auto</span></button>
+      </div>
     </div>
 
     <button id="add" class="red"><span class="ic i-add"></span><span>Add folder</span></button>
