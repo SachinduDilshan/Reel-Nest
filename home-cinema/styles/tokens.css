@@ -27,31 +27,97 @@
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
-:root {
-  color-scheme: dark;
+/* ===== Colours =====
+   Dark is the base. Light is a second set of the same names, switched by
+   <html data-theme="light"> (see renderer/theme.js).
+   The banner, the dialog picture header and the player always stay dark,
+   because they sit on pictures and video. */
 
-  /* ----- Surfaces (darkest to lightest) ----- */
+:root,
+:root[data-theme="dark"],
+.hero,
+.mt,
+#player {
+  /* Surfaces (darkest to lightest) */
   --bg-side: #0a0a0c;      /* sidebar */
   --bg: #0e0e11;           /* page */
   --surface: #16161a;      /* dialogs, cards */
   --surface-2: #1e1e23;    /* fields, buttons */
   --surface-3: #28282f;    /* hover */
 
-  /* ----- Lines ----- */
+  /* Lines */
   --line: rgba(255, 255, 255, .08);
   --line-strong: rgba(255, 255, 255, .15);
 
-  /* ----- Text ----- */
+  /* Text */
   --text: #f4f4f5;
   --text-2: #b6b6c0;       /* secondary */
   --text-3: #8d8d99;       /* hints, placeholders */
 
-  /* ----- Accent (used for Play, progress and the current item) ----- */
+  /* Accent (used for Play, progress and the current item) */
   --accent: #e5262f;
   --accent-hover: #f13842;
   --accent-press: #c81d26;
   --accent-text: #ff6b73;
   --accent-soft: rgba(229, 38, 47, .18);
+
+  /* Smaller details */
+  --hover: rgba(255, 255, 255, .06);        /* row under the mouse */
+  --active: rgba(255, 255, 255, .09);       /* current page */
+  --track: rgba(255, 255, 255, .22);        /* empty part of a bar */
+  --track-strong: rgba(255, 255, 255, .24);
+  --thumb: #fff;                            /* slider knob */
+  --thumb-shadow: 0 1px 4px rgba(0, 0, 0, .5);
+  --scroll: rgba(255, 255, 255, .16);       /* scrollbar */
+  --scroll-hover: rgba(255, 255, 255, .28);
+  --edge: rgba(255, 255, 255, .09);         /* fine outline of pictures */
+  --edge-hover: rgba(255, 255, 255, .4);
+  --shadow-pop: 0 32px 80px rgba(0, 0, 0, .6);
+  --chev: var(--i-chev-d-w);
+
+  color: var(--text);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg-side: #ebecf0;
+  --bg: #f6f6f8;
+  --surface: #ffffff;
+  --surface-2: #f0f0f4;
+  --surface-3: #e3e3ea;
+
+  --line: rgba(20, 20, 30, .10);
+  --line-strong: rgba(20, 20, 30, .18);
+
+  --text: #15151a;
+  --text-2: #50505c;
+  --text-3: #62626f;
+
+  --accent: #e5262f;
+  --accent-hover: #d11f28;
+  --accent-press: #b81820;
+  --accent-text: #c9181f;
+  --accent-soft: rgba(229, 38, 47, .12);
+
+  --hover: rgba(20, 20, 30, .05);
+  --active: rgba(20, 20, 30, .08);
+  --track: rgba(20, 20, 30, .16);
+  --track-strong: rgba(20, 20, 30, .2);
+  --thumb: #fff;
+  --thumb-shadow: 0 1px 3px rgba(0, 0, 0, .35), 0 0 0 1px rgba(0, 0, 0, .12);
+  --scroll: rgba(20, 20, 30, .24);
+  --scroll-hover: rgba(20, 20, 30, .4);
+  --edge: rgba(20, 20, 30, .12);
+  --edge-hover: rgba(20, 20, 30, .45);
+  --shadow-pop: 0 24px 60px rgba(20, 20, 40, .28);
+  --chev: var(--i-chev-d-lt);
+}
+
+/* ===== Everything that does not change with the theme ===== */
+
+:root {
+  color-scheme: dark;
 
   /* ----- Shape ----- */
   --r-1: 6px;
@@ -99,6 +165,10 @@
   --i-external: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M7 7h10v10%27/%3E%3Cpath d=%27M7 17 17 7%27/%3E%3C/svg%3E");
   --i-play-w: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27white%27 stroke=%27white%27 stroke-width=%271.6%27 stroke-linejoin=%27round%27%3E%3Cpolygon points=%277 3 21 12 7 21 7 3%27/%3E%3C/svg%3E");
   --i-chev-d-w: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%23a8a8b3%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E");
+  --i-sun: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Ccircle cx=%2712%27 cy=%2712%27 r=%274%27/%3E%3Cpath d=%27M12 2v2%27/%3E%3Cpath d=%27M12 20v2%27/%3E%3Cpath d=%27m4.93 4.93 1.41 1.41%27/%3E%3Cpath d=%27m17.66 17.66 1.41 1.41%27/%3E%3Cpath d=%27M2 12h2%27/%3E%3Cpath d=%27M20 12h2%27/%3E%3Cpath d=%27m6.34 17.66-1.41 1.41%27/%3E%3Cpath d=%27m19.07 4.93-1.41 1.41%27/%3E%3C/svg%3E");
+  --i-moon: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z%27/%3E%3C/svg%3E");
+  --i-monitor: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27black%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Crect width=%2720%27 height=%2714%27 x=%272%27 y=%273%27 rx=%272%27/%3E%3Cpath d=%27M8 21h8%27/%3E%3Cpath d=%27M12 17v4%27/%3E%3C/svg%3E");
+  --i-chev-d-lt: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%236b6b78%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E");
 }
 
 @media (max-width: 1100px) {

@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld('api', {
 
   openAppLink: (app) => ipcRenderer.invoke("external:open-app", app),
 
+  setTheme: theme => ipcRenderer.invoke('theme:set', theme),
+
   audioList: filePath => ipcRenderer.invoke('audio:list', filePath),
   extractAudio: (filePath, n) => ipcRenderer.invoke('audio:extract', filePath, n),
   cancelAudio: (filePath, n) => ipcRenderer.invoke('audio:cancel', filePath, n),

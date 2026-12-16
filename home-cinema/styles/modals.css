@@ -25,7 +25,7 @@
   background: var(--surface);
   border: 1px solid var(--line-strong);
   border-radius: var(--r-4);
-  box-shadow: 0 32px 80px rgba(0, 0, 0, .6);
+  box-shadow: var(--shadow-pop);
   animation: pop var(--t-med) var(--ease);
 }
 
@@ -49,6 +49,7 @@
   height: 36px;
   padding: 0;
   font-size: 0;
+  color: #fff;
   background: rgba(0, 0, 0, .55);
   border-color: rgba(255, 255, 255, .14);
 }
@@ -85,7 +86,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(0deg, var(--surface) 0%, rgba(22, 22, 26, .5) 40%, transparent 75%);
+  background: linear-gradient(0deg, rgba(10, 10, 12, .88) 0%, rgba(10, 10, 12, .45) 42%, transparent 78%);
 }
 
 .mt {
