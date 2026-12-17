@@ -5,7 +5,7 @@
 
 const path = require('path');
 const fsp = require('fs/promises');
-const { app, ipcMain, dialog } = require('electron');
+const { app, ipcMain, dialog, nativeTheme } = require('electron');
 const { SUB, loadCfg, saveCfg, isInsideFolder } = require('./config');
 const { scan } = require('./library');
 const { setupLibraryWatcher } = require('./watcher');
@@ -17,6 +17,17 @@ const { getMainWindow } = require('./window');
 function registerIpc() {
 
   /* ---------- IPC HANDLERS ---------- */
+
+  // Set application theme.
+  ipcMain.handle('theme:set', async (_event, theme) => {
+    if (!['light', 'dark', 'system'].includes(theme)) {
+      return nativeTheme.themeSource;
+    }
+
+    nativeTheme.themeSource = theme;
+
+    return nativeTheme.themeSource;
+  });
 
   // Get library.
   ipcMain.handle('lib:get', scan);
