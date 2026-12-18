@@ -6,7 +6,7 @@
 
 const path = require('path');
 const fsp = require('fs/promises');
-const { app, nativeTheme } = require('electron');
+const { app, ipcMain, nativeTheme } = require('electron');
 
 const THEMES = ['light', 'dark', 'system'];
 const DEFAULT = 'dark';
@@ -39,8 +39,15 @@ async function saveTheme(theme) {
   return true;
 }
 
+// The "theme:set" request from the window. Safe to call even if another file
+// already registered it.
+function registerThemeIpc() {
+  ipcMain.removeHandler('theme:set');
+  ipcMain.handle('theme:set', (_event, theme) => saveTheme(theme));
+}
+
 // The window's colour while the page is still loading.
 const windowBackground = () =>
   nativeTheme.shouldUseDarkColors ? '#0e0e11' : '#f6f6f8';
 
-module.exports = { applySavedTheme, saveTheme, windowBackground };
+module.exports = { applySavedTheme, saveTheme, registerThemeIpc, windowBackground };

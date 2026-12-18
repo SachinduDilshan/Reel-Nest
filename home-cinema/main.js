@@ -29,13 +29,18 @@ const { createWindow } = require('./main/window');
 const { setupLibraryWatcher, stopLibraryWatcher } = require('./main/watcher');
 const { cancelAllAudio } = require('./main/audio');
 const { pruneCache } = require('./main/cache');
+const { applySavedTheme, registerThemeIpc } = require('./main/theme');
 
 app.whenReady().then(async () => {
   registerMediaProtocol();
   registerIpc();
+  registerThemeIpc();
 
   // Start watching previously selected folders.
   await setupLibraryWatcher();
+
+  // Use the saved Light / Dark / Auto choice for the window frame.
+  await applySavedTheme();
 
   // Create application window.
   createWindow();
